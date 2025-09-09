@@ -20,11 +20,13 @@ public class GatewayApplication {
         return ResponseEntity.ok(Map.of("status", "UP"));
     }
 
-    @GetMapping("/api/v1/flights")
-    public ResponseEntity<String> getFlights() {
-        // Заглушка для API flights
-        return ResponseEntity.ok("[]");
-    }
+   @GetMapping("/api/v1/flights")
+public ResponseEntity<String> getFlights() {
+    // Перенаправление к Flight Service будет реализовано позже
+    // Пока возвращаем данные напрямую
+    String flightsJson = "[{\"flightNumber\":\"AFL031\",\"from\":\"Пулково (Санкт-Петербург)\",\"to\":\"Шереметьево (Москва)\",\"date\":\"2021-10-08T20:00:00Z\",\"price\":1500},{\"flightNumber\":\"SU159\",\"from\":\"Шереметьево (Москва)\",\"to\":\"Пулково (Санкт-Петербург)\",\"date\":\"2021-10-09T14:30:00Z\",\"price\":1800}]";
+    return ResponseEntity.ok(flightsJson);
+}
 
     @GetMapping("/api/v1/me")
     public ResponseEntity<String> getUser() {
