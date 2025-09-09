@@ -1,0 +1,80 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:13
+    container_name: postgres
+    restart: on-failure
+    environment:
+      POSTGRES_USER: program
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: tickets
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./scripts:/scripts
+    ports:
+      - "5432:5432"
+    command: |
+      bash -c "
+      /usr/local/bin/docker-entrypoint.sh postgres &
+      /scripts/wait-for.sh postgres:5432 -- echo 'PostgreSQL is ready'
+      /scripts/20-create-schemas.sh
+      wait
+      "
+
+  gateway:
+    build: ./gateway-service
+    container_name: gateway
+    restart: on-failure
+    depends_on:
+      - flight-service
+      - ticket-service
+      - bonus-service
+    ports:
+      - "8080:8080"
+    environment:
+      - FLIGHT_SERVICE_URL=http://flight-service:8060
+      - TICKET_SERVICE_URL=http://ticket-service:8070
+      - BONUS_SERVICE_URL=http://bonus-service:8050
+
+  flight-service:
+    build: ./flight-service
+    container_name: flight-service
+    restart: on-failure
+    depends_on:
+      - postgres
+    ports:
+      - "8060:8060"
+    environment:
+      - DATABASE_URL=jdbc:postgresql://postgres:5432/tickets
+      - DATABASE_USERNAME=program
+      - DATABASE_PASSWORD=test
+
+  ticket-service:
+    build: ./ticket-service
+    container_name: ticket-service
+    restart: on-failure
+    depends_on:
+      - postgres
+    ports:
+      - "8070:8070"
+    environment:
+      - DATABASE_URL=jdbc:postgresql://postgres:5432/tickets
+      - DATABASE_USERNAME=program
+      - DATABASE_PASSWORD=test
+
+  bonus-service:
+    build: ./bonus-service
+    container_name: bonus-service
+    restart: on-failure
+    depends_on:
+      - postgres
+    ports:
+      - "8050:8050"
+    environment:
+      - DATABASE_URL=jdbc:postgresql://postgres:5432/tickets
+      - DATABASE_USERNAME=program
+      - DATABASE_PASSWORD=test
+
+volumes:
+  db-data:
